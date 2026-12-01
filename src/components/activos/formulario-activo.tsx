@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { crearActivo, actualizarActivo } from "@/acciones/activos";
 import type { Activo, TIPOS_ACTIVO } from "@/db/schema";
 import { ETIQUETAS_TIPO } from "@/lib/etiquetas";
+import { formatearPesosEntrada, soloDigitos } from "@/lib/moneda";
 import { esTipoPc, specsAFormulario } from "@/lib/validacion/activos";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -257,7 +258,15 @@ export function FormularioActivo({ propuestas, activo, tipoInicial }: Props) {
 
           <div className="space-y-2">
             <Label htmlFor="valor">Valor (pesos)</Label>
-            <Input id="valor" type="number" min="0" {...register("valor")} />
+            <Input
+              id="valor"
+              inputMode="numeric"
+              placeholder="$ 0"
+              value={formatearPesosEntrada(watch("valor"))}
+              onChange={(evento) =>
+                setValue("valor", soloDigitos(evento.target.value))
+              }
+            />
           </div>
 
           <div className="space-y-2">
