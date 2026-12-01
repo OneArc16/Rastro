@@ -65,6 +65,9 @@ export default async function PaginaFichaActivo({
           </Badge>
         </div>
         <div className="flex flex-wrap gap-2">
+          <BotonEnlace href={`/activos/nuevo?tipo=${activo.tipo}`}>
+            Nuevo activo
+          </BotonEnlace>
           {activo.estado !== "dado_de_baja" && (
             <>
               <BotonEnlace variant="outline" href={`/actas/nueva?tipo=egreso&activo=${activo.id}`}>

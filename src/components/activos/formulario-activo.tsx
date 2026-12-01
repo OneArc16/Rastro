@@ -21,7 +21,7 @@ const OPCIONES_ESTADO_EDITABLE = [
   { valor: "en_reparacion", etiqueta: "En reparación" },
 ];
 
-type TipoActivo = (typeof TIPOS_ACTIVO)[number];
+export type TipoActivo = (typeof TIPOS_ACTIVO)[number];
 
 type ValoresSpecs = {
   unidadDisco: string;
@@ -91,11 +91,12 @@ const SPECS_VACIOS: ValoresSpecs = {
 function valoresIniciales(
   propuestas: Record<TipoActivo, string>,
   activo?: Activo,
+  tipoInicial: TipoActivo = "pc_mesa",
 ): Valores {
   if (!activo) {
     return {
-      codigo: propuestas.pc_mesa,
-      tipo: "pc_mesa",
+      codigo: propuestas[tipoInicial],
+      tipo: tipoInicial,
       marca: "",
       modelo: "",
       serial: "",
@@ -156,9 +157,11 @@ function CampoTexto({
 type Props = {
   propuestas: Record<TipoActivo, string>;
   activo?: Activo;
+  /** Type preselected when creating a new asset. */
+  tipoInicial?: TipoActivo;
 };
 
-export function FormularioActivo({ propuestas, activo }: Props) {
+export function FormularioActivo({ propuestas, activo, tipoInicial }: Props) {
   const router = useRouter();
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [enviando, iniciarEnvio] = useTransition();
@@ -170,7 +173,7 @@ export function FormularioActivo({ propuestas, activo }: Props) {
     getValues,
     watch,
     formState: { errors },
-  } = useForm<Valores>({ defaultValues: valoresIniciales(propuestas, activo) });
+  } = useForm<Valores>({ defaultValues: valoresIniciales(propuestas, activo, tipoInicial) });
 
   const tipoSeleccionado = watch("tipo");
   const estadoSeleccionado = watch("estado");
