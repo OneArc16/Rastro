@@ -380,7 +380,8 @@ export function darDeBajaEn(tx: Tx, datos: DatosBaja) {
 
 export function retirarFuncionario(
   db: Db,
-  datos: { funcionarioId: number; fecha: string },
+  /** receptorId: a quién pasan sus equipos vigentes; sin él, quedan disponibles. */
+  datos: { funcionarioId: number; fecha: string; receptorId?: number },
 ) {
   validarFecha(datos.fecha);
   db.transaction((tx) => {
@@ -392,6 +393,30 @@ export function retirarFuncionario(
     if (!funcionario) throw new ErrorDeNegocio("El funcionario no existe");
     if (funcionario.retirado) {
       throw new ErrorDeNegocio(`${funcionario.nombre} ya está retirado`);
+    }
+
+    if (datos.receptorId !== undefined) {
+      if (datos.receptorId === funcionario.id) {
+        throw new ErrorDeNegocio("No puede pasarle los equipos a la misma persona que se retira");
+      }
+      const destino = { funcionarioId: datos.receptorId };
+      validarDestino(tx, destino);
+      const suyos = tx
+        .select({ activoId: asignaciones.activoId })
+        .from(asignaciones)
+        .where(
+          and(eq(asignaciones.funcionarioId, funcionario.id), isNull(asignaciones.fechaHasta)),
+        )
+        .all();
+      for (const { activoId } of suyos) {
+        llevarADestinoEn(tx, {
+          activoId,
+          destino,
+          fecha: datos.fecha,
+          motivo: `Traspaso por retiro de ${funcionario.nombre}`,
+          seMueve: "equipo",
+        });
+      }
     }
 
     const vigentes = tx

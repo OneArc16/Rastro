@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Destino } from "@/dominio/asignaciones";
-import { fechaObligatoria, idPositivo, textoOpcional } from "./comunes";
+import { fechaObligatoria, idOpcional, idPositivo, textoOpcional } from "./comunes";
 
 export const TIPOS_DESTINO = ["funcionario", "ubicacion"] as const;
 
@@ -49,6 +49,8 @@ export const esquemaBaja = z.object({
 export const esquemaRetiro = z.object({
   funcionarioId: idPositivo("Funcionario inválido"),
   fecha: fechaObligatoria,
+  /** A quién pasan sus equipos; vacío = quedan disponibles. */
+  receptorId: idOpcional("Funcionario inválido"),
 });
 
 export function aDestino(

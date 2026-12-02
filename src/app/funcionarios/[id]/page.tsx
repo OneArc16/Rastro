@@ -71,6 +71,7 @@ export default async function PaginaFichaFuncionario({
             <DialogoRetiro
               funcionario={{ id: funcionario.id, nombre: funcionario.nombre }}
               equiposVigentes={vigentes.length}
+              companeros={listarFuncionarios()}
             />
           </div>
         )}

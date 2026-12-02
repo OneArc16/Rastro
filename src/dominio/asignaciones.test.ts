@@ -474,6 +474,45 @@ describe("retirarFuncionario", () => {
     expect(vigenteDe(pc2)?.funcionarioId).toBe(beto);
   });
 
+  it("pasa sus equipos vigentes a otro funcionario en la misma operación", () => {
+    db.update(funcionarios).set({ ubicacionId: bodega }).where(eq(funcionarios.id, ana)).run();
+    asignar(db, { activoId: pc1, destino: { funcionarioId: ana }, fecha: "2025-01-10" });
+    asignar(db, { activoId: monitor, destino: { funcionarioId: ana }, fecha: "2025-01-10" });
+
+    retirarFuncionario(db, { funcionarioId: ana, fecha: "2025-07-01", receptorId: beto });
+
+    for (const activo of [pc1, monitor]) {
+      const [anterior, nueva] = historialDe(activo);
+      expect(anterior).toMatchObject({ funcionarioId: ana, fechaHasta: "2025-07-01" });
+      expect(nueva).toMatchObject({
+        funcionarioId: beto,
+        fechaDesde: "2025-07-01",
+        fechaHasta: null,
+        motivo: "Traspaso por retiro de ANA",
+      });
+    }
+    const receptor = db.select().from(funcionarios).where(eq(funcionarios.id, beto)).get();
+    expect(receptor?.ubicacionId).toBeNull();
+    const retirada = db.select().from(funcionarios).where(eq(funcionarios.id, ana)).get();
+    expect(retirada?.retirado).toBe(true);
+  });
+
+  it("rechaza pasar los equipos a sí mismo o a alguien retirado, sin cambiar nada", () => {
+    asignar(db, { activoId: pc1, destino: { funcionarioId: ana }, fecha: "2025-01-10" });
+    retirarFuncionario(db, { funcionarioId: beto, fecha: "2025-06-01" });
+
+    expect(() =>
+      retirarFuncionario(db, { funcionarioId: ana, fecha: "2025-07-01", receptorId: ana }),
+    ).toThrow("No puede pasarle los equipos a la misma persona que se retira");
+    expect(() =>
+      retirarFuncionario(db, { funcionarioId: ana, fecha: "2025-07-01", receptorId: beto }),
+    ).toThrow("BETO está retirado");
+
+    expect(vigenteDe(pc1)?.funcionarioId).toBe(ana);
+    const funcionario = db.select().from(funcionarios).where(eq(funcionarios.id, ana)).get();
+    expect(funcionario?.retirado).toBe(false);
+  });
+
   it("rechaza retirar a alguien ya retirado", () => {
     retirarFuncionario(db, { funcionarioId: beto, fecha: "2025-07-01" });
     expect(() => retirarFuncionario(db, { funcionarioId: beto, fecha: "2025-07-02" })).toThrow(

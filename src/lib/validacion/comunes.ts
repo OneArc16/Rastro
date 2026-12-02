@@ -26,6 +26,10 @@ export const fechaObligatoria = z
 export const idPositivo = (mensaje: string) =>
   z.coerce.number({ message: mensaje }).int(mensaje).positive(mensaje);
 
+/** Como idPositivo, pero un selector sin elegir ("") queda en undefined. */
+export const idOpcional = (mensaje: string) =>
+  z.preprocess(vacioAUndefined, idPositivo(mensaje).optional());
+
 export const enteroOpcional = z.preprocess(
   vacioAUndefined,
   z.coerce
