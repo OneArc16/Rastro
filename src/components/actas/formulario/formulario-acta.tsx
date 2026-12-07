@@ -7,12 +7,14 @@ import { toast } from "sonner";
 import { X } from "lucide-react";
 import { crearActaAccion, editarActaAccion } from "@/acciones/actas";
 import { Selector } from "@/components/selector";
+import { SelectorBuscable } from "@/components/selector-buscable";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { TipoActa, TIPOS_ACTIVO } from "@/db/schema";
 import { precargarEgreso } from "@/dominio/precarga-actas";
 import { NOMBRES_ACTA } from "@/lib/actas";
+import { ETIQUETAS_TIPO } from "@/lib/etiquetas";
 import { reducirFoto } from "@/lib/foto";
 import { primerErrorZod } from "@/lib/validacion/comunes";
 import {
@@ -35,6 +37,7 @@ export type EquipoElegible = {
   tipo: (typeof TIPOS_ACTIVO)[number];
   marca: string | null;
   modelo?: string | null;
+  serial?: string | null;
 };
 
 type Props = {
@@ -242,14 +245,22 @@ export function FormularioActa({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="agregar-equipo">Agregar equipo</Label>
-                <Selector
+                <SelectorBuscable
+                  // Se reinicia tras cada elección para dejar el buscador vacío
+                  key={activoIds.length}
                   id="agregar-equipo"
                   opciones={disponibles.map((e) => ({
                     valor: String(e.id),
-                    etiqueta: `${e.codigo}${e.marca ? ` · ${e.marca}` : ""}`,
+                    etiqueta: [
+                      e.codigo,
+                      [ETIQUETAS_TIPO[e.tipo], e.marca, e.modelo].filter(Boolean).join(" "),
+                      e.serial,
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
                   }))}
                   valor=""
-                  placeholder="Elegir equipo"
+                  placeholder="Escriba código, marca, modelo o serial..."
                   alCambiar={(valor) => valor && setActivoIds([...activoIds, Number(valor)])}
                 />
               </div>

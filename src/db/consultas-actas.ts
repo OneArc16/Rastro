@@ -231,7 +231,14 @@ export function datosNuevoEgreso(activoIds: number[]) {
 /** Equipos que se pueden incluir en un egreso. */
 export function listarEquiposParaEgreso() {
   return db
-    .select({ id: activos.id, codigo: activos.codigo, tipo: activos.tipo, marca: activos.marca })
+    .select({
+      id: activos.id,
+      codigo: activos.codigo,
+      tipo: activos.tipo,
+      marca: activos.marca,
+      modelo: activos.modelo,
+      serial: activos.serial,
+    })
     .from(activos)
     .where(ne(activos.estado, "dado_de_baja"))
     .orderBy(asc(activos.codigo))
