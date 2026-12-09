@@ -39,17 +39,17 @@ function Pie({ datos }: { datos: DatosInduccion }) {
     ["Aprobó", datos.formato.aprobado],
   ] as const;
   return (
-    <table className="ac-tabla" style={{ fontSize: "11pt" }}>
+    <table className="ac-tabla" style={{ fontSize: "7pt", lineHeight: 1.05 }}>
       <Columnas anchos={[33.3, 33.4, 33.3]} />
       <tbody>
-        <tr style={{ height: "15pt" }}>
+        <tr>
           {firmantes.map(([etiqueta]) => (
             <td key={etiqueta} className="ac-centro">
               {etiqueta}
             </td>
           ))}
         </tr>
-        <tr style={{ height: "46pt" }}>
+        <tr>
           {firmantes.map(([etiqueta, persona]) => (
             <td key={etiqueta} className="ac-centro">
               <div className="ac-negrita">{persona.nombre}</div>
