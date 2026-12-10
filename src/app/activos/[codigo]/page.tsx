@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, FileText, Pencil, Plus } from "lucide-react";
 import {
   listarActivosAsignados,
   listarDestinos,
@@ -35,9 +36,9 @@ export const dynamic = "force-dynamic";
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
-    <div className="flex justify-between gap-4 text-sm">
+    <div className="flex justify-between gap-4 py-2.5 text-sm">
       <dt className="text-muted-foreground">{etiqueta}</dt>
-      <dd className="text-right font-medium">{valor}</dd>
+      <dd className="min-w-0 text-right font-medium wrap-anywhere">{valor}</dd>
     </div>
   );
 }
@@ -51,38 +52,48 @@ export default async function PaginaFichaActivo({
 
   const { activo, historial, mantenimientos, asignacionVigente } = ficha;
   const { base, configurada } = await obtenerUrlBase();
+  const nombreEquipo = [activo.marca, activo.modelo].filter(Boolean).join(" ");
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="font-mono text-2xl font-bold tracking-tight">
-            {activo.codigo}
-          </h1>
-          <Badge variant="secondary">{ETIQUETAS_TIPO[activo.tipo]}</Badge>
-          <Badge variant={VARIANTE_ESTADO[activo.estado]}>
-            {ETIQUETAS_ESTADO[activo.estado]}
-          </Badge>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <BotonEnlace href={`/activos/nuevo?tipo=${activo.tipo}`}>
-            Nuevo activo
-          </BotonEnlace>
-          {activo.estado !== "dado_de_baja" && (
-            <>
-              <BotonEnlace variant="outline" href={`/actas/nueva?tipo=egreso&activo=${activo.id}`}>
-                Acta de egreso
-              </BotonEnlace>
-              <BotonEnlace variant="outline" href={`/activos/${activo.codigo}/editar`}>
+    <div className="space-y-5">
+      <header className="rounded-3xl border bg-linear-to-br from-card via-card to-primary/10 p-5 sm:p-7">
+        <Link href="/inventario" className="inline-flex min-h-8 items-center gap-2 rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Volver al inventario
+        </Link>
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <div className="mb-2.5 flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">{ETIQUETAS_TIPO[activo.tipo]}</Badge>
+              <Badge variant={VARIANTE_ESTADO[activo.estado]}>{ETIQUETAS_ESTADO[activo.estado]}</Badge>
+            </div>
+            <h1 className="font-mono text-3xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">{activo.codigo}</h1>
+            {nombreEquipo && <p className="mt-2 text-sm text-muted-foreground wrap-anywhere">{nombreEquipo}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            {activo.estado !== "dado_de_baja" && (
+              <BotonEnlace href={`/activos/${activo.codigo}/editar`}>
+                <Pencil aria-hidden="true" />
                 Editar
               </BotonEnlace>
-            </>
-          )}
-          <BotonEnlace variant="outline" href={`/actas/nueva?tipo=baja&activo=${activo.id}`}>
-            Acta de baja
-          </BotonEnlace>
+            )}
+            <BotonEnlace variant="outline" href={`/activos/nuevo?tipo=${activo.tipo}`}>
+              <Plus aria-hidden="true" />
+              Nuevo activo
+            </BotonEnlace>
+            {activo.estado !== "dado_de_baja" && (
+              <BotonEnlace variant="outline" href={`/actas/nueva?tipo=egreso&activo=${activo.id}`}>
+                <FileText aria-hidden="true" />
+                Acta de egreso
+              </BotonEnlace>
+            )}
+            <BotonEnlace variant="outline" href={`/actas/nueva?tipo=baja&activo=${activo.id}`}>
+              <FileText aria-hidden="true" />
+              Acta de baja
+            </BotonEnlace>
+          </div>
         </div>
-      </div>
+      </header>
 
       <AccionesActivo
         activo={{ id: activo.id, codigo: activo.codigo }}
@@ -99,7 +110,7 @@ export default async function PaginaFichaActivo({
             <CardTitle>Datos generales</CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="space-y-2">
+            <dl className="-my-2.5 divide-y">
               <Dato etiqueta="Marca" valor={activo.marca ?? "—"} />
               <Dato etiqueta="Modelo" valor={activo.modelo ?? "—"} />
               <Dato etiqueta="Serial" valor={activo.serial ?? "—"} />
@@ -128,7 +139,7 @@ export default async function PaginaFichaActivo({
           </CardHeader>
           <CardContent>
             {asignacionVigente ? (
-              <dl className="space-y-2">
+              <dl className="-my-2.5 divide-y">
                 <Dato
                   etiqueta={asignacionVigente.funcionario ? "Funcionario" : "Ubicación"}
                   valor={

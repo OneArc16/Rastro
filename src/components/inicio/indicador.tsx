@@ -1,7 +1,3 @@
-"use client";
-
-import { motion } from "motion/react";
-import { CountingNumber } from "@animate-ui/react/primitives/texts/counting-number";
 import { CalendarClock, CheckCircle2, MonitorSmartphone, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +8,6 @@ const ICONOS = {
   garantias: CalendarClock,
 } as const;
 
-/** Colores del chip del ícono; "alerta" solo se usa cuando el valor es mayor que cero. */
 const TONOS = {
   marca: "bg-primary/10 text-primary",
   exito: "bg-success/12 text-success",
@@ -26,30 +21,21 @@ type Props = {
   valor: number;
   icono: keyof typeof ICONOS;
   tono: keyof typeof TONOS;
-  /** Posición en la fila, para que las tarjetas entren escalonadas. */
-  orden: number;
 };
 
-export function Indicador({ titulo, valor, icono, tono, orden }: Props) {
+export function Indicador({ titulo, valor, icono, tono }: Props) {
   const Icono = ICONOS[icono];
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: orden * 0.07, duration: 0.35, ease: "easeOut" }}
-      whileHover={{ y: -3 }}
-      className="rounded-2xl bg-card p-5 shadow-sm shadow-foreground/[0.04] ring-1 ring-border transition-shadow hover:shadow-md"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-muted-foreground">{titulo}</p>
-        <span className={cn("flex size-10 items-center justify-center rounded-xl", TONOS[tono])}>
-          <Icono className="size-5" />
+    <div className="relative flex min-w-0 flex-col justify-between gap-4 rounded-2xl border bg-card p-3.5 sm:p-4">
+      <dt className="flex flex-col items-start gap-2.5 text-[0.8125rem] leading-snug font-medium text-muted-foreground xl:flex-row xl:items-center">
+        <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", TONOS[tono])}>
+          <Icono aria-hidden="true" className="size-[1.05rem]" />
         </span>
-      </div>
-      <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums" aria-label={String(valor)}>
-        {/* Resorte firme: el valor real se alcanza en ~1 s (el predeterminado tarda ~6 s) */}
-        <CountingNumber number={valor} transition={{ stiffness: 160, damping: 32 }} />
-      </p>
-    </motion.div>
+        {titulo}
+      </dt>
+      <dd className="text-3xl leading-none font-semibold tracking-tight tabular-nums sm:text-4xl">
+        {new Intl.NumberFormat("es-CO").format(valor)}
+      </dd>
+    </div>
   );
 }

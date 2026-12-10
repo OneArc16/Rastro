@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <BarraLateral />
             <div className="flex min-w-0 flex-1 flex-col">
               <BarraMovil />
-              <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-8 print:max-w-none print:p-0">
+              <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 md:py-8 xl:px-10 print:max-w-none print:p-0">
                 {children}
               </main>
             </div>

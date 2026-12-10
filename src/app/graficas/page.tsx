@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CircleCheck, Clock, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ChartColumn, CircleCheck, Clock, TriangleAlert, type LucideIcon } from "lucide-react";
 import { filasDeEstadistica, mantenimientosConActivo } from "@/db/consultas";
 import {
   anioPorDefecto,
@@ -37,15 +37,11 @@ const porcentaje = (parte: number, total: number) =>
 
 function Indicador({ titulo, valor, detalle }: { titulo: string; valor: number; detalle?: string }) {
   return (
-    <Card>
-      <CardHeader className="pb-1">
-        <CardDescription>{titulo}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <p className="text-3xl font-semibold tabular-nums">{valor}</p>
-        {detalle && <p className="text-sm text-muted-foreground">{detalle}</p>}
-      </CardContent>
-    </Card>
+    <div className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 sm:p-5">
+      <p className="text-sm leading-snug font-medium text-muted-foreground">{titulo}</p>
+      <p className="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">{valor}</p>
+      {detalle && <p className="text-xs text-muted-foreground">{detalle}</p>}
+    </div>
   );
 }
 
@@ -63,7 +59,7 @@ function Estado({
   detalle: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border p-3">
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border bg-muted/30 p-3.5">
       <Icono className="size-6 shrink-0" style={{ color }} aria-hidden />
       <div>
         <p className="text-sm font-medium">
@@ -77,8 +73,8 @@ function Estado({
 
 function VerTabla({ children }: { children: React.ReactNode }) {
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+    <details className="rounded-xl border bg-muted/30 p-3 text-sm">
+      <summary className="cursor-pointer rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
         Ver los datos en tabla
       </summary>
       <div className="mt-2">{children}</div>
@@ -98,17 +94,21 @@ export default async function PaginaGraficas({ searchParams }: PageProps<"/grafi
   const estado = estadoActual(mantenimientosConActivo(), hoy);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Gráficas de mantenimientos</h1>
+    <div className="space-y-5 sm:space-y-6">
+      <header className="space-y-4 rounded-3xl border bg-linear-to-br from-card via-card to-primary/10 p-5 sm:p-7">
+        <div>
+          <p className="mb-3 inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-primary uppercase"><ChartColumn aria-hidden="true" className="size-4" />Seguimiento de equipos</p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Gráficas de mantenimientos</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Consulta la actividad por año, mes y sede.</p>
+        </div>
         {anios.length > 0 && (
-          <nav aria-label="Año de análisis" className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-muted-foreground">Año:</span>
+          <nav aria-label="Año de análisis" className="flex flex-wrap items-center gap-2 border-t pt-4">
+            <span className="mr-1 text-sm font-medium text-muted-foreground">Selecciona un año:</span>
             {anios.map((a) => (
               <BotonEnlace
                 key={a}
                 href={`/graficas?anio=${a}`}
-                size="sm"
+                size="default"
                 variant={a === anio ? "default" : "outline"}
                 aria-current={a === anio ? "page" : undefined}
               >
@@ -117,9 +117,9 @@ export default async function PaginaGraficas({ searchParams }: PageProps<"/grafi
             ))}
           </nav>
         )}
-      </div>
+      </header>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section aria-label="Resumen anual" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Indicador titulo={`Mantenimientos ${anio}`} valor={resumen.total} />
         <Indicador
           titulo="Preventivos"
@@ -132,7 +132,7 @@ export default async function PaginaGraficas({ searchParams }: PageProps<"/grafi
           detalle={porcentaje(resumen.correctivos, resumen.total)}
         />
         <Indicador titulo="Equipos atendidos" valor={resumen.equipos} />
-      </div>
+      </section>
 
       <Card>
         <CardHeader>

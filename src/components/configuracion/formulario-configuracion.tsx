@@ -79,9 +79,9 @@ export function FormularioConfiguracion({ configuracion }: Props) {
   });
 
   return (
-    <form onSubmit={alEnviar} className="max-w-3xl space-y-8">
+    <form onSubmit={alEnviar} aria-label="Datos de hoja de vida" className="max-w-3xl space-y-6 rounded-2xl border bg-card p-4 sm:p-6">
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Encabezado del formato</h2>
+        <h3 className="text-base font-semibold">Encabezado del formato</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Campo nombre="codigoFormato" etiqueta="Código" register={register} />
           <Campo nombre="versionFormato" etiqueta="Versión" register={register} />
@@ -89,8 +89,8 @@ export function FormularioConfiguracion({ configuracion }: Props) {
         </div>
       </section>
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Firmas</h2>
+      <section className="space-y-4 border-t pt-5">
+        <h3 className="text-base font-semibold">Firmas</h3>
         {FIRMAS.map(({ prefijo, titulo }) => (
           <div key={prefijo} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Campo nombre={`${prefijo}Nombre`} etiqueta={`${titulo}: nombre`} register={register} />
@@ -99,9 +99,9 @@ export function FormularioConfiguracion({ configuracion }: Props) {
         ))}
       </section>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-      <Button type="submit" disabled={enviando}>
+      <Button type="submit" disabled={enviando} aria-label="Guardar datos de hoja de vida">
         {enviando ? "Guardando..." : "Guardar"}
       </Button>
     </form>

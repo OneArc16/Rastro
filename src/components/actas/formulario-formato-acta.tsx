@@ -38,8 +38,8 @@ export function FormularioFormatoActa({
   });
 
   return (
-    <form onSubmit={alEnviar} className="space-y-4 rounded-xl border p-4">
-      <h3 className="font-semibold">{NOMBRES_ACTA[tipo]}</h3>
+    <form onSubmit={alEnviar} aria-label={NOMBRES_ACTA[tipo]} className="space-y-4 rounded-2xl border bg-card p-4 sm:p-6">
+      <h3 className="border-b pb-3 text-base font-semibold">{NOMBRES_ACTA[tipo]}</h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="space-y-2">
           <Label htmlFor={id("codigo")}>Código</Label>
@@ -66,8 +66,8 @@ export function FormularioFormatoActa({
           </div>
         </div>
       ))}
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button type="submit" disabled={enviando}>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <Button type="submit" disabled={enviando} aria-label={`Guardar formato: ${NOMBRES_ACTA[tipo]}`}>
         {enviando ? "Guardando..." : "Guardar formato"}
       </Button>
     </form>

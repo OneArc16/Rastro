@@ -1,0 +1,41 @@
+@media screen {
+  .actas-results td:first-child > a {
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  .actas-results td:first-child > a:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+}
+
+@media screen and (width < 40rem) {
+  .actas-results table {
+    table-layout: fixed;
+  }
+
+  .actas-results :is(th, td) {
+    padding-inline: 0.75rem;
+  }
+
+  .actas-results th:first-child {
+    width: 65%;
+  }
+
+  .actas-results td:first-child > a {
+    display: block;
+    width: fit-content;
+    overflow-wrap: anywhere;
+  }
+
+  .actas-results td:first-child [data-slot="badge"] {
+    margin: 0.25rem 0.25rem 0 0;
+  }
+
+  .actas-results td:nth-child(2) {
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+}

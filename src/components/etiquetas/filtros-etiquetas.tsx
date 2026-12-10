@@ -22,8 +22,8 @@ export function FiltrosEtiquetas({
   const [ubicacion, setUbicacion] = useState(inicial.ubicacion);
 
   return (
-    <form method="get" className="flex flex-wrap items-end gap-3">
-      <div className="min-w-44 flex-1 space-y-1">
+    <form method="get" action="/etiquetas" aria-label="Filtros de etiquetas" className="grid grid-cols-1 items-end gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto] sm:p-5">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor="texto" className="text-xs text-muted-foreground">
           Buscar
         </Label>
@@ -34,7 +34,7 @@ export function FiltrosEtiquetas({
           placeholder="Código, marca, modelo, responsable..."
         />
       </div>
-      <div className="min-w-40 space-y-1">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor="tipo" className="text-xs text-muted-foreground">
           Tipo
         </Label>
@@ -46,7 +46,7 @@ export function FiltrosEtiquetas({
           alCambiar={setTipo}
         />
       </div>
-      <div className="min-w-56 space-y-1">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor="ubicacion" className="text-xs text-muted-foreground">
           Ubicación
         </Label>
@@ -58,7 +58,7 @@ export function FiltrosEtiquetas({
           alCambiar={setUbicacion}
         />
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit">Filtrar</Button>
         <BotonEnlace variant="outline" href="/etiquetas">
           Limpiar

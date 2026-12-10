@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { QrCode, TriangleAlert } from "lucide-react";
 import { listarActivos } from "@/db/consultas";
 import { BotonImprimir } from "@/components/boton-imprimir";
 import { EtiquetaQr, HojaEtiquetas } from "@/components/etiquetas/etiqueta-qr";
@@ -27,29 +28,36 @@ export default async function PaginaEtiquetas({ searchParams }: PageProps<"/etiq
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <h1 className="text-2xl font-bold tracking-tight">Etiquetas QR</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-3xl border bg-linear-to-br from-card via-card to-primary/10 p-5 sm:p-7 print:hidden">
+        <div>
+          <p className="mb-3 inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-primary uppercase"><QrCode aria-hidden="true" className="size-4" />Identificación de equipos</p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Etiquetas QR</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Selecciona los equipos y revisa las etiquetas antes de imprimir.</p>
+        </div>
         <BotonImprimir />
       </div>
 
       <div className="space-y-3 print:hidden">
         {!filtros.codigo && (
           <FiltrosEtiquetas
+            key={JSON.stringify(filtros)}
             ubicaciones={ubicaciones}
             inicial={{ tipo: filtros.tipo, ubicacion: filtros.ubicacion, texto: filtros.texto }}
           />
         )}
-        <p className="text-sm text-muted-foreground">
-          {seleccion.length} {seleccion.length === 1 ? "etiqueta" : "etiquetas"}. Cada QR abre{" "}
-          <span className="font-mono">{base}/activos/…</span>
-        </p>
+        <div className="rounded-2xl border bg-card p-4">
+          <p className="text-sm font-semibold">Etiquetas seleccionadas: <span className="tabular-nums">{seleccion.length}</span></p>
+          <p className="mt-1 text-sm text-muted-foreground wrap-anywhere">Cada QR abre <span className="font-mono">{base}/activos/…</span></p>
+        </div>
         {!configurada && (
-          <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-            Falta configurar <span className="font-mono">APP_BASE_URL</span> con la dirección de
+          <div className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+            <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-destructive" />
+            <p className="wrap-anywhere"><strong>Revisa la dirección de red.</strong> Falta configurar <span className="font-mono">APP_BASE_URL</span> con la dirección de
             este PC en la red (por ejemplo <span className="font-mono">http://192.168.1.50:3000</span>
             ). Mientras tanto los QR usan la dirección con que abriste esta página, que puede no
             funcionar desde el celular.
-          </p>
+            </p>
+          </div>
         )}
       </div>
 

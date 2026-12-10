@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, FilePlus, FileText, Monitor, Pencil } from "lucide-react";
 import {
   listarEquiposParaAsignar,
   listarFuncionarios,
@@ -17,7 +18,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { ETIQUETAS_TIPO } from "@/lib/etiquetas";
 import { formatearFecha } from "@/lib/fechas";
@@ -40,26 +40,45 @@ export default async function PaginaFichaFuncionario({
   const { funcionario, vigentes, historial } = ficha;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{funcionario.nombre}</h1>
-          {funcionario.retirado && <Badge variant="outline">Retirado</Badge>}
+    <div className="space-y-5">
+      <header className="rounded-3xl border bg-linear-to-br from-card via-card to-primary/10 p-5 sm:p-7">
+        <Link href="/funcionarios" className="inline-flex min-h-8 items-center gap-2 rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Volver a Funcionarios
+        </Link>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            {funcionario.retirado && <Badge variant="outline" className="mb-2">Retirado</Badge>}
+            <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">{funcionario.nombre}</h1>
+            <p className="mt-2 text-sm text-muted-foreground wrap-anywhere">
+              {[funcionario.cargo, funcionario.ubicacion, funcionario.telefono, funcionario.correo]
+                .filter(Boolean)
+                .join(" · ") || "Sin datos de contacto"}
+            </p>
+          </div>
+          {!funcionario.retirado && (
+            <div className="flex flex-wrap gap-2.5">
+              <BotonEnlace href={`/actas/nueva?tipo=entrega&funcionario=${funcionario.id}`}>
+                <FilePlus aria-hidden="true" />
+                Crear acta de entrega
+              </BotonEnlace>
+              <BotonEnlace variant="outline" href={`/funcionarios/${funcionario.id}/hoja-de-vida`}>
+                <FileText aria-hidden="true" />
+                Hoja de vida
+              </BotonEnlace>
+              <BotonEnlace variant="outline" href={`/funcionarios/${funcionario.id}/editar`}>
+                <Pencil aria-hidden="true" />
+                Editar
+              </BotonEnlace>
+            </div>
+          )}
         </div>
-        {!funcionario.retirado && (
+      </header>
+
+      {!funcionario.retirado && (
+        <section aria-labelledby="acciones-asignacion" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 sm:px-5">
+          <h2 id="acciones-asignacion" className="text-sm font-semibold">Acciones de asignación</h2>
           <div className="flex flex-wrap gap-2">
-            <BotonEnlace href={`/funcionarios/${funcionario.id}/hoja-de-vida`}>
-              Hoja de vida
-            </BotonEnlace>
-            <BotonEnlace
-              variant="outline"
-              href={`/actas/nueva?tipo=entrega&funcionario=${funcionario.id}`}
-            >
-              Acta de entrega
-            </BotonEnlace>
-            <BotonEnlace variant="outline" href={`/funcionarios/${funcionario.id}/editar`}>
-              Editar
-            </BotonEnlace>
             <DialogoAsignarEquipos
               funcionario={{ id: funcionario.id, nombre: funcionario.nombre }}
               equipos={listarEquiposParaAsignar()}
@@ -74,30 +93,28 @@ export default async function PaginaFichaFuncionario({
               companeros={listarFuncionarios()}
             />
           </div>
-        )}
-      </div>
-
-      <p className="text-sm text-muted-foreground">
-        {[funcionario.cargo, funcionario.ubicacion, funcionario.telefono, funcionario.correo]
-          .filter(Boolean)
-          .join(" · ") || "Sin datos de contacto"}
-      </p>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle>Equipos asignados</CardTitle>
+          <CardHeader className="flex items-center justify-between gap-2">
+            <h2 id="equipos-asignados" className="text-base font-semibold">Equipos asignados</h2>
+            <Badge variant="secondary" className="h-auto py-1 tabular-nums">
+              <Monitor aria-hidden="true" />
+              {vigentes.length} {vigentes.length === 1 ? "equipo" : "equipos"}
+            </Badge>
           </CardHeader>
           <CardContent>
             {vigentes.length === 0 ? (
               <p className="text-sm text-muted-foreground">Sin equipos asignados.</p>
             ) : (
-              <ul className="space-y-3">
+              <ul className="divide-y">
                 {vigentes.map((v) => (
-                  <li key={v.id} className="text-sm">
+                  <li key={v.id} className="py-2.5 text-sm wrap-anywhere first:pt-0 last:pb-0">
                     <Link
                       href={`/activos/${v.activoCodigo}`}
-                      className="font-mono font-medium underline-offset-4 hover:underline"
+                      className="rounded-sm font-mono font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                     >
                       {v.activoCodigo}
                     </Link>{" "}
@@ -116,15 +133,15 @@ export default async function PaginaFichaFuncionario({
 
         <Card>
           <CardHeader>
-            <CardTitle>Historial de asignaciones</CardTitle>
+            <h2 className="text-base font-semibold">Historial de asignaciones</h2>
           </CardHeader>
           <CardContent>
             {historial.length === 0 ? (
               <p className="text-sm text-muted-foreground">Sin historial.</p>
             ) : (
-              <ul className="space-y-3">
+              <ul className="divide-y">
                 {historial.map((h) => (
-                  <li key={h.id} className="text-sm">
+                  <li key={h.id} className="py-2.5 text-sm wrap-anywhere first:pt-0 last:pb-0">
                     <p className="font-medium">
                       <Link
                         href={`/activos/${h.activoCodigo}`}

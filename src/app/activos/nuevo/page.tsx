@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { propuestasDeCodigo } from "@/db/consultas";
+import { EncabezadoFormularioActivo } from "@/components/activos/encabezado-formulario-activo";
 import { FormularioActivo } from "@/components/activos/formulario-activo";
 import type { TipoActivo } from "@/components/activos/formulario-activo";
 
@@ -17,8 +18,12 @@ export default async function PaginaNuevoActivo({
       : undefined;
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Nuevo activo</h1>
+    <div className="mx-auto max-w-4xl space-y-5">
+      <EncabezadoFormularioActivo
+        titulo="Nuevo activo"
+        descripcion="Registra los datos básicos del equipo y completa las especificaciones que conozcas."
+        volver={{ href: "/inventario", texto: "Volver al inventario" }}
+      />
       <FormularioActivo propuestas={propuestas} tipoInicial={tipoInicial} />
     </div>
   );

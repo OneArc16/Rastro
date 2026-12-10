@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { obtenerFichaActivo, propuestasDeCodigo } from "@/db/consultas";
+import { EncabezadoFormularioActivo } from "@/components/activos/encabezado-formulario-activo";
 import { FormularioActivo } from "@/components/activos/formulario-activo";
 import { BotonEnlace } from "@/components/boton-enlace";
 
@@ -31,10 +32,12 @@ export default async function PaginaEditarActivo({
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">
-        Editar {ficha.activo.codigo}
-      </h1>
+    <div className="mx-auto max-w-4xl space-y-5">
+      <EncabezadoFormularioActivo
+        titulo={`Editar ${ficha.activo.codigo}`}
+        descripcion="Actualiza la información y las especificaciones de este equipo."
+        volver={{ href: `/activos/${ficha.activo.codigo}`, texto: "Volver a la ficha" }}
+      />
       <FormularioActivo propuestas={propuestasDeCodigo()} activo={ficha.activo} />
     </div>
   );

@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { useForm, type UseFormRegister } from "react-hook-form";
+import { useForm, type FieldPath } from "react-hook-form";
+import { CircleAlert, Save } from "lucide-react";
 import { toast } from "sonner";
 import { crearActivo, actualizarActivo } from "@/acciones/activos";
 import type { Activo, TIPOS_ACTIVO } from "@/db/schema";
 import { ETIQUETAS_TIPO } from "@/lib/etiquetas";
 import { formatearPesosEntrada, soloDigitos } from "@/lib/moneda";
-import { esTipoPc, specsAFormulario } from "@/lib/validacion/activos";
+import { esquemaActivoFormulario, esTipoPc, specsAFormulario } from "@/lib/validacion/activos";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -136,24 +137,39 @@ function valoresIniciales(
   };
 }
 
-function CampoTexto({
-  nombre,
-  etiqueta,
-  register,
-  placeholder,
+function SeccionFormulario({
+  id,
+  numero,
+  titulo,
+  descripcion,
+  children,
 }: {
-  nombre: `specs.${keyof ValoresSpecs & string}` | keyof Valores;
-  etiqueta: string;
-  register: UseFormRegister<Valores>;
-  placeholder?: string;
+  id: string;
+  numero: string;
+  titulo: string;
+  descripcion: string;
+  children: ReactNode;
 }) {
   return (
-    <div className="space-y-2">
-      <Label htmlFor={nombre}>{etiqueta}</Label>
-      <Input id={nombre} {...register(nombre as never)} placeholder={placeholder} />
-    </div>
+    <section aria-labelledby={id} className="rounded-2xl border bg-card">
+      <div className="flex items-start gap-3 border-b px-4 py-4 sm:px-6">
+        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 font-mono text-xs font-semibold text-primary">{numero}</span>
+        <div>
+          <h2 id={id} className="text-base font-semibold sm:text-lg">{titulo}</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">{descripcion}</p>
+        </div>
+      </div>
+      <div className="space-y-4 p-4 sm:p-6">{children}</div>
+    </section>
   );
 }
+
+type AtributosCampo = {
+  id: string;
+  className: string;
+  "aria-invalid": true | undefined;
+  "aria-describedby": string | undefined;
+};
 
 type Props = {
   propuestas: Record<TipoActivo, string>;
@@ -171,9 +187,11 @@ export function FormularioActivo({ propuestas, activo, tipoInicial }: Props) {
     register,
     handleSubmit,
     setValue,
+    setError,
     getValues,
+    getFieldState,
     watch,
-    formState: { errors },
+    formState,
   } = useForm<Valores>({ defaultValues: valoresIniciales(propuestas, activo, tipoInicial) });
 
   const tipoSeleccionado = watch("tipo");
@@ -195,7 +213,52 @@ export function FormularioActivo({ propuestas, activo, tipoInicial }: Props) {
     }
   }
 
+  function campo(
+    nombre: FieldPath<Valores>,
+    etiqueta: string,
+    render: (atributos: AtributosCampo) => ReactNode,
+  ) {
+    const error = getFieldState(nombre, formState).error?.message;
+    return (
+      <div className="min-w-0 space-y-2">
+        <Label htmlFor={nombre}>{etiqueta}</Label>
+        {render({
+          id: nombre,
+          className: "h-10 scroll-mt-20 scroll-mb-28",
+          "aria-invalid": error ? true : undefined,
+          "aria-describedby": error ? `${nombre}-error` : undefined,
+        })}
+        {error && (
+          <p id={`${nombre}-error`} className="flex items-start gap-1.5 text-sm text-destructive" role="alert">
+            <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  function campoTexto(nombre: FieldPath<Valores>, etiqueta: string, placeholder?: string) {
+    return campo(nombre, etiqueta, (atributos) => (
+      <Input {...atributos} {...register(nombre)} placeholder={placeholder} />
+    ));
+  }
+
   const alEnviar = handleSubmit((valores) => {
+    setErrorGeneral(null);
+    const validacion = esquemaActivoFormulario.safeParse(valores);
+    if (!validacion.success) {
+      const problema = validacion.error.issues[0];
+      const nombre = problema?.path.join(".");
+      const control = nombre ? document.getElementById(nombre) : null;
+      if (problema && nombre && (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)) {
+        setError(nombre as FieldPath<Valores>, { type: "validation", message: problema.message }, { shouldFocus: true });
+      } else {
+        setErrorGeneral(problema?.message ?? "Datos inválidos");
+      }
+      return;
+    }
+
     iniciarEnvio(async () => {
       const resultado = activo
         ? await actualizarActivo(activo.id, valores)
@@ -211,43 +274,37 @@ export function FormularioActivo({ propuestas, activo, tipoInicial }: Props) {
       router.push(`/activos/${valores.codigo}`);
       router.refresh();
     });
-  });
+  }, () => setErrorGeneral(null));
 
   return (
-    <form onSubmit={alEnviar} className="max-w-3xl space-y-8">
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Datos generales</h2>
+    <form onSubmit={alEnviar} className="space-y-5">
+      <SeccionFormulario id="datos-generales" numero="01" titulo="Datos generales" descripcion="Tipo, código y datos de compra. Los campos con * son obligatorios.">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="tipo">Tipo *</Label>
             <Selector
               id="tipo"
+              className="h-10 w-full"
               opciones={OPCIONES_TIPO}
               valor={tipoSeleccionado}
               alCambiar={(valor) => alCambiarTipo(valor as TipoActivo)}
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="codigo">Código *</Label>
-            <Input
-              id="codigo"
-              {...register("codigo", { required: "El código es obligatorio" })}
-            />
-            {errors.codigo && (
-              <p className="text-sm text-destructive">{errors.codigo.message}</p>
-            )}
-          </div>
+          {campo("codigo", "Código *", (atributos) => (
+            <Input {...atributos} aria-required="true" {...register("codigo", { required: "El código es obligatorio" })} />
+          ))}
 
-          <CampoTexto nombre="marca" etiqueta="Marca" register={register} placeholder="ASUS" />
-          <CampoTexto nombre="modelo" etiqueta="Modelo" register={register} placeholder="EXPERTCENTER D500MD" />
-          <CampoTexto nombre="serial" etiqueta="Serial" register={register} />
-          <CampoTexto nombre="color" etiqueta="Color" register={register} placeholder="NEGRO" />
+          {campoTexto("marca", "Marca", "ASUS")}
+          {campoTexto("modelo", "Modelo", "EXPERTCENTER D500MD")}
+          {campoTexto("serial", "Serial")}
+          {campoTexto("color", "Color", "NEGRO")}
 
           <div className="space-y-2">
             <Label htmlFor="estado">Estado</Label>
             <Selector
               id="estado"
+              className="h-10 w-full"
               opciones={OPCIONES_ESTADO_EDITABLE}
               valor={estadoSeleccionado}
               alCambiar={(valor) =>
@@ -256,10 +313,10 @@ export function FormularioActivo({ propuestas, activo, tipoInicial }: Props) {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="valor">Valor (pesos)</Label>
+          {campo("valor", "Valor (pesos)", (atributos) => (
             <Input
-              id="valor"
+              {...atributos}
+              {...register("valor")}
               inputMode="numeric"
               placeholder="$ 0"
               value={formatearPesosEntrada(watch("valor"))}
@@ -267,47 +324,42 @@ export function FormularioActivo({ propuestas, activo, tipoInicial }: Props) {
                 setValue("valor", soloDigitos(evento.target.value))
               }
             />
-          </div>
+          ))}
 
-          <div className="space-y-2">
-            <Label htmlFor="fechaCompra">Fecha de compra</Label>
-            <Input id="fechaCompra" type="date" {...register("fechaCompra")} />
-          </div>
+          {campo("fechaCompra", "Fecha de compra", (atributos) => (
+            <Input {...atributos} type="date" {...register("fechaCompra")} />
+          ))}
 
-          <div className="space-y-2">
-            <Label htmlFor="garantiaHasta">Garantía hasta</Label>
-            <Input id="garantiaHasta" type="date" {...register("garantiaHasta")} />
-          </div>
+          {campo("garantiaHasta", "Garantía hasta", (atributos) => (
+            <Input {...atributos} type="date" {...register("garantiaHasta")} />
+          ))}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="observaciones">Observaciones</Label>
-          <Textarea id="observaciones" rows={3} {...register("observaciones")} />
-        </div>
-      </section>
+        {campo("observaciones", "Observaciones", (atributos) => (
+          <Textarea {...atributos} className="scroll-mt-20 scroll-mb-28" rows={3} {...register("observaciones")} />
+        ))}
+      </SeccionFormulario>
 
       {esTipoPc(tipoSeleccionado) && (
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold">Especificaciones del equipo</h2>
+        <SeccionFormulario id="especificaciones" numero="02" titulo="Especificaciones del equipo" descripcion="Completa solo los datos técnicos que tengas disponibles.">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <CampoTexto nombre="specs.unidadDisco" etiqueta="Unidad de disco" register={register} placeholder="SSD" />
-            <CampoTexto nombre="specs.capacidadDisco" etiqueta="Capacidad de disco" register={register} placeholder="512 GB" />
-            <CampoTexto nombre="specs.ram" etiqueta="Cantidad de RAM" register={register} placeholder="16 GB" />
-            <CampoTexto nombre="specs.tipoRam" etiqueta="Tipo de RAM" register={register} placeholder="DDR4" />
-            <CampoTexto nombre="specs.procesador" etiqueta="Procesador" register={register} placeholder="INTEL CORE I5 12400" />
-            <CampoTexto nombre="specs.velocidad" etiqueta="Velocidad" register={register} placeholder="2.50 GHz" />
-            <div className="space-y-2">
-              <Label htmlFor="specs.puertosUsb">Puertos USB</Label>
-              <Input id="specs.puertosUsb" type="number" min="0" {...register("specs.puertosUsb")} />
-            </div>
-            <CampoTexto nombre="specs.tarjetaGraficaModelo" etiqueta="Tarjeta gráfica (modelo)" register={register} />
-            <CampoTexto nombre="specs.tarjetaGraficaCapacidad" etiqueta="Tarjeta gráfica (capacidad)" register={register} />
-            <CampoTexto nombre="specs.tarjetaWifi" etiqueta="Tarjeta wifi" register={register} />
-            <CampoTexto nombre="specs.tarjetaSonido" etiqueta="Tarjeta de sonido" register={register} />
-            <CampoTexto nombre="specs.board" etiqueta="Board" register={register} placeholder="ASUS PRIME H610M-K" />
-            <CampoTexto nombre="specs.sistemaOperativo" etiqueta="Sistema operativo" register={register} placeholder="WINDOWS 11 PRO" />
-            <CampoTexto nombre="specs.ofimatica" etiqueta="Herramientas ofimáticas" register={register} placeholder="OFFICE - ADOBE" />
-            <CampoTexto nombre="specs.antivirus" etiqueta="Antivirus" register={register} placeholder="DEFENDER" />
+            {campoTexto("specs.unidadDisco", "Unidad de disco", "SSD")}
+            {campoTexto("specs.capacidadDisco", "Capacidad de disco", "512 GB")}
+            {campoTexto("specs.ram", "Cantidad de RAM", "16 GB")}
+            {campoTexto("specs.tipoRam", "Tipo de RAM", "DDR4")}
+            {campoTexto("specs.procesador", "Procesador", "INTEL CORE I5 12400")}
+            {campoTexto("specs.velocidad", "Velocidad", "2.50 GHz")}
+            {campo("specs.puertosUsb", "Puertos USB", (atributos) => (
+              <Input {...atributos} type="number" min="0" {...register("specs.puertosUsb")} />
+            ))}
+            {campoTexto("specs.tarjetaGraficaModelo", "Tarjeta gráfica (modelo)")}
+            {campoTexto("specs.tarjetaGraficaCapacidad", "Tarjeta gráfica (capacidad)")}
+            {campoTexto("specs.tarjetaWifi", "Tarjeta wifi")}
+            {campoTexto("specs.tarjetaSonido", "Tarjeta de sonido")}
+            {campoTexto("specs.board", "Board", "ASUS PRIME H610M-K")}
+            {campoTexto("specs.sistemaOperativo", "Sistema operativo", "WINDOWS 11 PRO")}
+            {campoTexto("specs.ofimatica", "Herramientas ofimáticas", "OFFICE - ADOBE")}
+            {campoTexto("specs.antivirus", "Antivirus", "DEFENDER")}
           </div>
           <div className="flex items-center gap-2">
             <Checkbox
@@ -321,30 +373,28 @@ export function FormularioActivo({ propuestas, activo, tipoInicial }: Props) {
           </div>
 
           {tipoSeleccionado === "portatil" && (
-            <div className="space-y-4">
+            <div className="space-y-4 border-t pt-4">
               <h3 className="font-medium">Batería</h3>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <CampoTexto nombre="specs.bateriaSerial" etiqueta="Serial de la batería" register={register} />
-                <CampoTexto nombre="specs.bateriaEstado" etiqueta="Estado de la batería" register={register} placeholder="BUENO" />
+                {campoTexto("specs.bateriaSerial", "Serial de la batería")}
+                {campoTexto("specs.bateriaEstado", "Estado de la batería", "BUENO")}
               </div>
             </div>
           )}
-        </section>
+        </SeccionFormulario>
       )}
 
       {tipoSeleccionado === "monitor" && (
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold">Especificaciones del monitor</h2>
+        <SeccionFormulario id="especificaciones" numero="02" titulo="Especificaciones del monitor" descripcion="Completa solo los datos técnicos que tengas disponibles.">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <CampoTexto nombre="specs.tamano" etiqueta="Tamaño" register={register} placeholder='22"' />
-            <CampoTexto nombre="specs.tipo" etiqueta="Tipo" register={register} placeholder="LED" />
+            {campoTexto("specs.tamano", "Tamaño", "22\"")}
+            {campoTexto("specs.tipo", "Tipo", "LED")}
           </div>
-        </section>
+        </SeccionFormulario>
       )}
 
       {tipoSeleccionado === "impresora" && (
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold">Especificaciones de la impresora</h2>
+        <SeccionFormulario id="especificaciones" numero="02" titulo="Especificaciones de la impresora" descripcion="Indica qué cables incluye el equipo.">
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <Checkbox
@@ -367,18 +417,25 @@ export function FormularioActivo({ propuestas, activo, tipoInicial }: Props) {
               <Label htmlFor="specs.cableEnergia">Cable de energía</Label>
             </div>
           </div>
-        </section>
+        </SeccionFormulario>
       )}
 
-      {errorGeneral && <p className="text-sm text-destructive">{errorGeneral}</p>}
-
-      <div className="flex gap-2">
-        <Button type="submit" disabled={enviando}>
-          {enviando ? "Guardando..." : "Guardar"}
-        </Button>
-        <Button type="button" variant="outline" onClick={() => router.back()}>
-          Cancelar
-        </Button>
+      <div className="sticky bottom-0 z-20 space-y-2 rounded-t-2xl border bg-card px-3 py-2.5 shadow-sm sm:bottom-3 sm:rounded-2xl sm:px-4 print:static">
+        {errorGeneral && (
+          <p role="alert" className="flex items-start gap-2 rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive">
+            <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            {errorGeneral}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button type="button" size="lg" variant="outline" onClick={() => router.back()}>
+            Cancelar
+          </Button>
+          <Button type="submit" size="lg" disabled={enviando}>
+            <Save aria-hidden="true" />
+            {enviando ? "Guardando..." : "Guardar"}
+          </Button>
+        </div>
       </div>
     </form>
   );
