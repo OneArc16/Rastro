@@ -89,7 +89,7 @@ const columnas = columna.columns([
     header: "Estado",
     filterFn: "equalsString",
     cell: (info) => (
-      <Badge className="h-auto max-w-full whitespace-normal leading-snug" variant={VARIANTE_ESTADO[info.getValue()]}>
+      <Badge className="h-auto max-w-full break-normal whitespace-normal leading-snug lg:whitespace-nowrap" variant={VARIANTE_ESTADO[info.getValue()]}>
         {ETIQUETAS_ESTADO[info.getValue()]}
       </Badge>
     ),
